@@ -375,8 +375,7 @@ int main(int argc, char** argv) {
           locale = optarg;
         } else if (option == "reason") {
           reason = optarg;
-        } else if (option == "fastboot" &&
-                   android::base::GetBoolProperty("ro.boot.dynamic_partitions", false)) {
+        } else if (option == "fastboot") {
           fastboot = true;
         }
         break;
@@ -438,10 +437,6 @@ int main(int argc, char** argv) {
 
   if (!HasCache()) {
     device->RemoveMenuItemForAction(Device::WIPE_CACHE);
-  }
-
-  if (!android::base::GetBoolProperty("ro.boot.dynamic_partitions", false)) {
-    device->RemoveMenuItemForAction(Device::ENTER_FASTBOOT);
   }
 
   if (!IsRoDebuggable()) {
