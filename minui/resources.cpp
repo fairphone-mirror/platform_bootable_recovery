@@ -38,7 +38,7 @@
 
 #include "minui/minui.h"
 
-static std::string g_resource_dir{ "/system/etc/res/images" };
+static std::string g_resource_dir{ "/res/images" };
 
 std::unique_ptr<GRSurface> GRSurface::Create(size_t width, size_t height, size_t row_bytes,
                                              size_t pixel_bytes) {
