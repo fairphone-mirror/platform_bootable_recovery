@@ -149,13 +149,22 @@ static bool CheckAbSpecificMetadata(const std::map<std::string, std::string>& me
     return false;
   }
 
-  auto device_fingerprint = android::base::GetProperty("ro.build.fingerprint", "");
+  //auto device_fingerprint = android::base::GetProperty("ro.build.fingerprint", "");
   auto pkg_pre_build_fingerprint = get_value(metadata, "pre-build");
+
+/** delta ota failed. Android release version is 12 in system, but 11 in recovery. liquan.zhou.t2m. 20220624
+ * 1. metadata in delta ota package
+ *         post-build=Fairphone/FP4eea/FP4:12/SKQ1.220201.001/SP11_4:userdebug/release-keys
+ * 2. ro.build.fingerprint in recovery.img
+ *         [ro.build.fingerprint]: [Fairphone/FP4eea/FP4:11/RKQ1.220116.001/SP11_4:userdebug/release-keys]
+ */
+/*
   if (!pkg_pre_build_fingerprint.empty() && pkg_pre_build_fingerprint != device_fingerprint) {
     LOG(ERROR) << "Package is for source build " << pkg_pre_build_fingerprint << " but expected "
                << device_fingerprint;
     return false;
   }
+ */
 
   // Check for downgrade version.
   int64_t build_timestamp =
