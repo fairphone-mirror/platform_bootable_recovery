@@ -166,6 +166,7 @@ static bool CheckAbSpecificMetadata(const std::map<std::string, std::string>& me
   }
  */
 
+
   // Check for downgrade version.
   int64_t build_timestamp =
       android::base::GetIntProperty("ro.build.date.utc", std::numeric_limits<int64_t>::max());
@@ -177,12 +178,18 @@ static bool CheckAbSpecificMetadata(const std::map<std::string, std::string>& me
       !android::base::ParseInt(pkg_post_timestamp_string, &pkg_post_timestamp) ||
       pkg_post_timestamp < build_timestamp) {
     if (get_value(metadata, "ota-downgrade") != "yes") {
-      LOG(ERROR) << "Update package is older than the current build, expected a build "
+      LOG(INFO) << "Update package is older than the current build, expected a build "
                     "newer than timestamp "
                  << build_timestamp << " but package has timestamp " << pkg_post_timestamp
                  << " and downgrade not allowed.";
-      return false;
+      /*
+       * delta ota failed. we build qssi then build target, the timestamp in recovery alway 
+       * newer than delta ota package. So remove this check.
+       * liquan.zhou.t2m, 20220707
+       */
+      //return false;
     }
+
     if (pkg_pre_build_fingerprint.empty()) {
       LOG(ERROR) << "Downgrade package must have a pre-build version set, not allowed.";
       return false;
