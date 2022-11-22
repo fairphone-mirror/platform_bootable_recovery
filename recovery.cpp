@@ -668,6 +668,31 @@ static void log_failure_code(ErrorCode code, const std::string& update_package) 
   LOG(INFO) << log_content;
 }
 
+//+FP4S-562, workaround for "mfg_util --do_factoryreset"
+#define TRACEABILITY_DEV_PATH     "/dev/block/bootdevice/by-name/traceability"
+#define T2M_MMI_FACTORY_RESET_FLAG           "1"
+#define T2M_MMI_FACTORY_RESET_FLAG_OFFSET    1574
+bool set_mmitest_factory_reset_flag(RecoveryUI* ui) {
+    int fd = open(TRACEABILITY_DEV_PATH, O_WRONLY | O_CREAT, S_IRUSR | S_IRGRP | S_IROTH);
+    if(fd < 0)
+    {
+        ui->Print("open %s failed errno=%d", TRACEABILITY_DEV_PATH, errno);
+        return false;
+    }
+    if(lseek(fd, T2M_MMI_FACTORY_RESET_FLAG_OFFSET, SEEK_SET) < 0) {
+        ui->Print("lseek %s failed errno=%d", TRACEABILITY_DEV_PATH, errno);
+        return false;
+    }
+    if (-1 == write(fd, T2M_MMI_FACTORY_RESET_FLAG, 1)){
+        ui->Print("set mmitest facotry reset flag failed\n");
+        return false;
+    }
+    fsync(fd);
+    close(fd);
+    return true;
+}
+//-FP4S-562, workaround for "mfg_util --do_factoryreset"
+
 Device::BuiltinAction start_recovery(Device* device, const std::vector<std::string>& args) {
   static constexpr struct option OPTIONS[] = {
     { "fastboot", no_argument, nullptr, 0 },
@@ -893,7 +918,22 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
     bool convert_fbe = device->GetReason().value() == "convert_fbe";
     if (!WipeData(device, convert_fbe)) {
       status = INSTALL_ERROR;
+    } else {
+      //+ FP4S-562, workaround for "mfg_util --do_factoryreset"
+      //ui->ShowText(true);
+      //ui->Print("reason is [%s]\n", device->GetReason().value_or("").c_str());
+      bool is_mmitest = android::base::StartsWith(device->GetReason().value(), "MMITest");
+      if (is_mmitest) {
+        ui->Print("reason is MMITest.\n");
+        if(!set_mmitest_factory_reset_flag(ui)) {
+          status = INSTALL_ERROR;
+        }
+      } else {
+        ui->Print("reason is not MMITest.\n");
+      }
+      //- FP4S-562, workaround for "mfg_util --do_factoryreset"
     }
+
   } else if (should_prompt_and_wipe_data) {
     // Trigger the logging to capture the cause, even if user chooses to not wipe data.
     save_current_log = true;
