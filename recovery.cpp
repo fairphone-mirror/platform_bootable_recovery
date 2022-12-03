@@ -921,11 +921,11 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
     } else {
       //+ FP4S-562, workaround for "mfg_util --do_factoryreset"
       //ui->ShowText(true);
-      ui->Print("reason is [%s]\n", device->GetReason().value_or("").c_str());
+      //ui->Print("reason is [%s]\n", device->GetReason().value_or("").c_str());
       bool is_mmitest = android::base::StartsWith(device->GetReason().value(), "MMITest");
       if (is_mmitest) {
         ui->Print("reason is MMITest.\n");
-        if(set_mmitest_factory_reset_flag(ui)) {
+        if(!set_mmitest_factory_reset_flag(ui)) {
           status = INSTALL_ERROR;
         }
       } else {
