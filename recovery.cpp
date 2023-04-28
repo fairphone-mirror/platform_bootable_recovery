@@ -976,9 +976,10 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
     // If this is an eng or userdebug build, automatically turn on the text display if no command
     // is specified. Note that this should be called before setting the background to avoid
     // flickering the background image.
-    if (IsRoDebuggable()) {
+    //FP5-824. show menu dirctly when enter recovery mode. liquan.zhou.t2m. 20230428
+    //if (IsRoDebuggable()) {
       ui->ShowText(true);
-    }
+    //}
     status = INSTALL_NONE;  // No command specified
     ui->SetBackground(RecoveryUI::NO_COMMAND);
   }
