@@ -151,10 +151,47 @@ static bool CheckAbSpecificMetadata(const std::map<std::string, std::string>& me
 
   auto device_fingerprint = android::base::GetProperty("ro.build.fingerprint", "");
   auto pkg_pre_build_fingerprint = get_value(metadata, "pre-build");
-  if (!pkg_pre_build_fingerprint.empty() && pkg_pre_build_fingerprint != device_fingerprint) {
-    LOG(ERROR) << "Package is for source build " << pkg_pre_build_fingerprint << " but expected "
-               << device_fingerprint;
-    return false;
+
+  if (!pkg_pre_build_fingerprint.empty()) {
+    // On a vendor-frozen device, system and vendor fingerprints differ in their Android version.
+    // Recovery only sees the vendor-side fingerprint, while OTAs assume system-side information.
+    // Thus, skip checking the Android version when validating fingerprints.
+    // Fingerprints have the format BRAND/PRODUCT/DEVICE:ANDROID_VERSION/...
+    constexpr size_t fingerprint_device_android_version_index = 2;
+    auto device_fp_sections = android::base::Split(device_fingerprint, "/");
+    auto pkg_pre_build_fp_sections = android::base::Split(pkg_pre_build_fingerprint, "/");
+    if (device_fp_sections.size() != pkg_pre_build_fp_sections.size()) {
+      LOG(ERROR) << "Malformed fingerprints, section counts mismatch, device: "
+        << device_fp_sections.size() << " vs package " << pkg_pre_build_fp_sections.size();
+      return false;
+    }
+    for (size_t i = 0; i < device_fp_sections.size(); ++i) {
+      auto device_value = device_fp_sections[i];
+      auto pkg_value = pkg_pre_build_fp_sections[i];
+      if (i == fingerprint_device_android_version_index) {
+        // Compare device, ignore Android version
+        auto device_split = android::base::Split(device_value, ":");
+        auto pkg_split = android::base::Split(pkg_value, ":");
+        if (device_split.size() != 2 || pkg_split.size() != 2) {
+          LOG(ERROR) << "Malformed fingerprints, DEVICE:VERSION sections malformed. Device: "
+            << device_value << ", package: " << pkg_value;
+          return false;
+        }
+        if (device_split[0] != pkg_split[0]) {
+          LOG(ERROR) << "Package is for device " << pkg_split[0] << " but device reports"
+            << device_split[0];
+            return false;
+        }
+        LOG(INFO) << "Package Android version is " << pkg_split[1] << ", installing through "
+          << "recovery frozen on Android " << device_split[1];
+        continue;
+      }
+      if (device_value != pkg_value) {
+        LOG(ERROR) << "Fingerprint section " << i << " mismatch. Package expects " << pkg_value
+          << " but device has " << device_value;
+        return false;
+      }
+    }
   }
 
   // Check for downgrade version.
