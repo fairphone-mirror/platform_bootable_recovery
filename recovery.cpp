@@ -494,10 +494,11 @@ static Device::BuiltinAction PromptAndWait(Device* device, InstallResult status)
       case Device::REBOOT_FASTBOOT:
       case Device::REBOOT_RECOVERY:
       case Device::REBOOT_RESCUE:
+      //FP5U-842, Option "Power off" in recovery should shutdown not reboot.
+      case Device::SHUTDOWN:
         return chosen_action;
 
       case Device::REBOOT:
-      case Device::SHUTDOWN:
         if (!ui->IsTextVisible()) {
           return Device::REBOOT;
         }
