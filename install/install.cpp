@@ -140,23 +140,6 @@ static void ReadSourceTargetBuild(const std::map<std::string, std::string>& meta
 // Downgrading is not allowed unless explicitly enabled in the package and only for
 // incremental packages.
 static bool CheckAbSpecificMetadata(const std::map<std::string, std::string>& metadata) {
-  // Incremental updates should match the current build.
-  auto device_pre_build = android::base::GetProperty("ro.build.version.incremental", "");
-  auto pkg_pre_build = get_value(metadata, "pre-build-incremental");
-  if (!pkg_pre_build.empty() && pkg_pre_build != device_pre_build) {
-    LOG(ERROR) << "Package is for source build " << pkg_pre_build << " but expected "
-               << device_pre_build;
-    return false;
-  }
-
-  auto device_fingerprint = android::base::GetProperty("ro.build.fingerprint", "");
-  auto pkg_pre_build_fingerprint = get_value(metadata, "pre-build");
-  if (!pkg_pre_build_fingerprint.empty() && pkg_pre_build_fingerprint != device_fingerprint) {
-    LOG(ERROR) << "Package is for source build " << pkg_pre_build_fingerprint << " but expected "
-               << device_fingerprint;
-    return false;
-  }
-
   // Check for downgrade version.
   int64_t build_timestamp =
       android::base::GetIntProperty("ro.build.date.utc", std::numeric_limits<int64_t>::max());
@@ -174,6 +157,7 @@ static bool CheckAbSpecificMetadata(const std::map<std::string, std::string>& me
                  << " and downgrade not allowed.";
       return false;
     }
+    auto pkg_pre_build_fingerprint = get_value(metadata, "pre-build");
     if (pkg_pre_build_fingerprint.empty()) {
       LOG(ERROR) << "Downgrade package must have a pre-build version set, not allowed.";
       return false;
