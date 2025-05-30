@@ -223,7 +223,7 @@ static int check_mmc_is_sdcard (const char* mmc_type_path)
   LOG(INFO) << "Checking mmc type for path : " << mmc_type_path;
 
   if (!android::base::ReadFileToString(mmc_type_path, &mmc_type)) {
-    LOG(ERROR) << "Failed to read mmc type : " << strerror(errno);
+    LOG(INFO) << "Failed to read mmc type : " << strerror(errno);
     return -1;
   }
   LOG(INFO) << "MMC type is : " << mmc_type.c_str();
@@ -256,6 +256,16 @@ static int do_sdcard_mount() {
                v->fs_type.c_str(),
                v->flags,
                v->fs_options.c_str());
+    //+ FPS-2367, Mounting sdcard with exfat filesystem will fail.
+    if (rc) {
+      LOG(INFO) << "Try to mounting sdcard with exfat file system again";
+      rc = mount(SDCARD_BLK_0_PATH,
+               v->mount_point.c_str(),
+               "exfat",
+               v->flags,
+               v->fs_options.c_str());
+    }
+    //- FPS-2367, Mounting sdcard with exfat filesystem will fail.
   }
   else if (check_mmc_is_sdcard(MMC_1_TYPE_PATH) == 0) {
     LOG(INFO) << "Mounting sdcard on " << SDCARD_BLK_1_PATH;
@@ -264,6 +274,16 @@ static int do_sdcard_mount() {
                v->fs_type.c_str(),
                v->flags,
                v->fs_options.c_str());
+    //+ FPS-2367, Mounting sdcard with exfat filesystem will fail.
+    if (rc) {
+      LOG(INFO) << "Try to mounting sdcard with exfat file system again";
+      rc = mount(SDCARD_BLK_1_PATH,
+               v->mount_point.c_str(),
+               "exfat",
+               v->flags,
+               v->fs_options.c_str());
+    }
+    //- FPS-2367, Mounting sdcard with exfat filesystem will fail.
   }
   else if (check_mmc_is_sdcard(SDEXPRESS_0_TYPE_PATH) == 0) {
     LOG(INFO) << "Mounting sdexpress on " << SDEXPRESS_BLK_0_PATH;
@@ -272,6 +292,16 @@ static int do_sdcard_mount() {
                v->fs_type.c_str(),
                v->flags,
                v->fs_options.c_str());
+    //+ FPS-2367, Mounting sdcard with exfat filesystem will fail.
+    if (rc) {
+      LOG(INFO) << "Try to mounting sdcard with exfat file system again";
+      rc = mount(SDEXPRESS_BLK_0_PATH,
+               v->mount_point.c_str(),
+               "exfat",
+               v->flags,
+               v->fs_options.c_str());
+    }
+    //- FPS-2367, Mounting sdcard with exfat filesystem will fail.
   }
   else {
     LOG(ERROR) << "Unable to get the block path for sdcard.";
